@@ -1,0 +1,50 @@
+identity:
+  name: get_campaigns
+  author: Dify
+  label:
+    en_US: Get Campaigns
+    ja_JP: キャンペーン一覧取得
+    zh_Hans: 获取广告系列
+description:
+  human:
+    en_US: Retrieve a list of TikTok ad campaigns with their status and budget information.
+    ja_JP: TikTok広告キャンペーンの一覧とステータス・予算情報を取得します。
+    zh_Hans: 获取TikTok广告系列列表及其状态和预算信息。
+  llm: Retrieve TikTok ad campaigns list. Returns campaign ID, name, status, budget, and bid type.
+parameters:
+  - name: status
+    type: select
+    required: false
+    label:
+      en_US: Campaign Status Filter
+      ja_JP: キャンペーンステータスフィルター
+    human_description:
+      en_US: Filter campaigns by status. Leave empty to get all campaigns.
+      ja_JP: ステータスでキャンペーンをフィルタリングします。空の場合は全件取得。
+    llm_description: Filter by campaign status. Options: ENABLE, DISABLE, ALL
+    form: form
+    options:
+      - value: ALL
+        label:
+          en_US: All
+          ja_JP: すべて
+      - value: ENABLE
+        label:
+          en_US: Active
+          ja_JP: 有効
+      - value: DISABLE
+        label:
+          en_US: Paused
+          ja_JP: 停止中
+    default: ALL
+  - name: page_size
+    type: number
+    required: false
+    label:
+      en_US: Page Size
+      ja_JP: 取得件数
+    human_description:
+      en_US: Number of campaigns to retrieve (1-100).
+      ja_JP: 取得するキャンペーン数（1〜100）。
+    form: form
+    default: 20

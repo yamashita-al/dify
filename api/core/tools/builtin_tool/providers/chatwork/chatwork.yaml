@@ -1,0 +1,29 @@
+identity:
+  author: Dify
+  name: chatwork
+  label:
+    en_US: Chatwork
+    ja_JP: Chatwork
+    zh_Hans: Chatwork
+  description:
+    en_US: Chatwork tool for sending alert messages and reading commands from Chatwork rooms.
+    ja_JP: ChatworkルームへのアラートメッセージSend・コマンド読み取りツール。
+    zh_Hans: 用于向Chatwork房间发送警报消息和读取命令的工具。
+  icon: icon.svg
+  tags:
+    - productivity
+credentials_for_provider:
+  api_token:
+    type: secret-input
+    required: true
+    label:
+      en_US: API Token
+      ja_JP: APIトークン
+      zh_Hans: API令牌
+    placeholder:
+      en_US: Enter your Chatwork API Token
+      ja_JP: ChatworkのAPIトークンを入力してください
+    help:
+      en_US: Get your API Token from Chatwork Settings > API Token.
+      ja_JP: Chatwork の設定 > APIトークン から取得できます。
+    url: https://www.chatwork.com/service/packages/chatwork/subpackages/api/token.php

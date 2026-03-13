@@ -1,0 +1,45 @@
+identity:
+  name: update_campaign_status
+  author: Dify
+  label:
+    en_US: Update Campaign Status
+    ja_JP: キャンペーンステータス更新
+    zh_Hans: 更新广告系列状态
+description:
+  human:
+    en_US: Enable or pause TikTok ad campaigns.
+    ja_JP: TikTok広告キャンペーンを有効化または一時停止します。
+    zh_Hans: 启用或暂停TikTok广告系列。
+  llm: Enable or pause TikTok ad campaigns by campaign ID. Use ENABLE to activate and DISABLE to pause.
+parameters:
+  - name: campaign_ids
+    type: string
+    required: true
+    label:
+      en_US: Campaign IDs
+      ja_JP: キャンペーンID
+    human_description:
+      en_US: Comma-separated campaign IDs to update.
+      ja_JP: 更新するキャンペーンIDをカンマ区切りで指定します。
+    llm_description: Comma-separated TikTok campaign IDs to update the status for.
+    form: llm
+  - name: operation_status
+    type: select
+    required: true
+    label:
+      en_US: Operation
+      ja_JP: 操作
+    human_description:
+      en_US: ENABLE to activate campaigns, DISABLE to pause them.
+      ja_JP: ENABLE で有効化、DISABLE で一時停止します。
+    llm_description: ENABLE to activate campaigns or DISABLE to pause them.
+    form: llm
+    options:
+      - value: ENABLE
+        label:
+          en_US: Enable (Activate)
+          ja_JP: 有効化
+      - value: DISABLE
+        label:
+          en_US: Disable (Pause)
+          ja_JP: 一時停止

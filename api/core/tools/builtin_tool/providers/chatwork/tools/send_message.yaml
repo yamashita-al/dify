@@ -1,0 +1,47 @@
+identity:
+  name: send_message
+  author: Dify
+  label:
+    en_US: Send Message
+    ja_JP: メッセージ送信
+    zh_Hans: 发送消息
+description:
+  human:
+    en_US: Send a message to a Chatwork room. Supports Chatwork markup including [To:], [info], and [code] tags.
+    ja_JP: Chatworkルームにメッセージを送信します。[To:]、[info]、[code]タグなどのChatworkマークアップをサポートします。
+    zh_Hans: 向Chatwork房间发送消息，支持[To:]、[info]、[code]等Chatwork标记。
+  llm: Send a message to a Chatwork room. Use room_id to specify which room to send to, and body for the message content.
+parameters:
+  - name: room_id
+    type: string
+    required: true
+    label:
+      en_US: Room ID
+      ja_JP: ルームID
+    human_description:
+      en_US: The Chatwork room ID to send the message to. Find it in the room URL.
+      ja_JP: メッセージを送信するChatworkルームID。ルームのURLから確認できます。
+    llm_description: Chatwork room ID. Found in the room URL as /room/XXXXXX/.
+    form: llm
+  - name: body
+    type: string
+    required: true
+    label:
+      en_US: Message Body
+      ja_JP: メッセージ本文
+    human_description:
+      en_US: The message content to send. Supports Chatwork markup tags.
+      ja_JP: 送信するメッセージ内容。Chatworkマークアップタグが使用可能です。
+    llm_description: Message content to send to the Chatwork room. Supports Chatwork markup like [info], [To:ID], etc.
+    form: llm
+  - name: self_unread
+    type: boolean
+    required: false
+    label:
+      en_US: Mark as Unread for Self
+      ja_JP: 自分の未読にする
+    human_description:
+      en_US: If true, the message will be marked as unread for the sender.
+      ja_JP: trueの場合、送信者自身にも未読としてマークされます。
+    form: form
+    default: "false"

@@ -1,0 +1,57 @@
+identity:
+  name: update_campaign_budget
+  author: Dify
+  label:
+    en_US: Update Campaign Budget
+    ja_JP: キャンペーン予算更新
+    zh_Hans: 更新广告系列预算
+description:
+  human:
+    en_US: Update the daily or lifetime budget for a TikTok ad campaign.
+    ja_JP: TikTok広告キャンペーンの日次予算または通算予算を更新します。
+    zh_Hans: 更新TikTok广告系列的日预算或总预算。
+  llm: Update the budget for a TikTok ad campaign. Specify the campaign ID and new budget amount.
+parameters:
+  - name: campaign_id
+    type: string
+    required: true
+    label:
+      en_US: Campaign ID
+      ja_JP: キャンペーンID
+    human_description:
+      en_US: The campaign ID to update the budget for.
+      ja_JP: 予算を更新するキャンペーンID。
+    llm_description: TikTok campaign ID to update the budget for.
+    form: llm
+  - name: budget
+    type: number
+    required: true
+    label:
+      en_US: Budget Amount
+      ja_JP: 予算金額
+    human_description:
+      en_US: New budget amount in your account currency. Minimum depends on currency.
+      ja_JP: アカウント通貨での新しい予算額。最低額は通貨によって異なります。
+    llm_description: New budget amount in account currency.
+    form: llm
+  - name: budget_mode
+    type: select
+    required: false
+    label:
+      en_US: Budget Mode
+      ja_JP: 予算モード
+    human_description:
+      en_US: BUDGET_MODE_DAY for daily budget, BUDGET_MODE_TOTAL for lifetime budget.
+      ja_JP: BUDGET_MODE_DAY で日次予算、BUDGET_MODE_TOTAL で通算予算。
+    llm_description: Budget mode - BUDGET_MODE_DAY for daily or BUDGET_MODE_TOTAL for lifetime.
+    form: form
+    options:
+      - value: BUDGET_MODE_DAY
+        label:
+          en_US: Daily Budget
+          ja_JP: 日次予算
+      - value: BUDGET_MODE_TOTAL
+        label:
+          en_US: Lifetime Budget
+          ja_JP: 通算予算
+    default: BUDGET_MODE_DAY

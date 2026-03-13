@@ -1,0 +1,497 @@
+app:
+  description: >-
+    TikTok広告のキャンペーン指標を定期的にチェックし、設定したしきい値を超えた場合に
+    Chatworkへアラートメッセージを送信するワークフローです。
+    トリガーはDify APIまたはスケジューラーから実行してください。
+  icon: 🔔
+  icon_background: '#FFF0E6'
+  mode: workflow
+  name: TikTok広告アラート → Chatwork通知
+
+kind: app
+version: '0.1.1'
+
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+        - .JPG
+        - .JPEG
+        - .PNG
+        - .GIF
+        - .WEBP
+        - .SVG
+      allowed_file_types:
+        - image
+      allowed_file_upload_source:
+        - local_file
+      enabled: false
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_method: remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+      - data:
+          isInIteration: false
+          sourceType: start
+          targetType: code
+        id: start-to-code
+        selected: false
+        source: start
+        sourceHandle: source
+        target: build_date_range
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: code
+          targetType: tool
+        id: code-to-metrics
+        selected: false
+        source: build_date_range
+        sourceHandle: source
+        target: get_metrics
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: tool
+          targetType: code
+        id: metrics-to-check
+        selected: false
+        source: get_metrics
+        sourceHandle: source
+        target: check_thresholds
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: code
+          targetType: if-else
+        id: check-to-ifelse
+        selected: false
+        source: check_thresholds
+        sourceHandle: source
+        target: has_alerts
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: tool
+        id: ifelse-true-to-send
+        selected: false
+        source: has_alerts
+        sourceHandle: 'true'
+        target: send_alert
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: end
+        id: ifelse-false-to-end
+        selected: false
+        source: has_alerts
+        sourceHandle: 'false'
+        target: end_no_alert
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: tool
+          targetType: end
+        id: send-to-end
+        selected: false
+        source: send_alert
+        sourceHandle: source
+        target: end_with_alert
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          desc: ワークフローの入力パラメーターを定義します
+          selected: false
+          title: 開始
+          type: start
+          variables:
+            - label: Chatwork ルームID
+              max_length: 50
+              options: []
+              required: true
+              type: text-input
+              variable: chatwork_room_id
+            - label: 費用しきい値（円）
+              max_length: 20
+              options: []
+              required: false
+              type: text-input
+              variable: threshold_spend
+              default: '10000'
+            - label: CPCしきい値（円）
+              max_length: 20
+              options: []
+              required: false
+              type: text-input
+              variable: threshold_cpc
+              default: '500'
+            - label: CTRしきい値（%）- この値を下回ったらアラート
+              max_length: 20
+              options: []
+              required: false
+              type: text-input
+              variable: threshold_ctr_min
+              default: '0.5'
+            - label: レポート日数（過去N日間）
+              max_length: 10
+              options: []
+              required: false
+              type: text-input
+              variable: report_days
+              default: '1'
+        height: 282
+        id: start
+        position:
+          x: 30
+          y: 200
+        positionAbsolute:
+          x: 30
+          y: 200
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          code: |
+            import datetime
+
+            def main(report_days: str) -> dict:
+                days = int(report_days) if report_days else 1
+                today = datetime.date.today()
+                start = today - datetime.timedelta(days=days)
+                return {
+                    "start_date": start.strftime("%Y-%m-%d"),
+                    "end_date": today.strftime("%Y-%m-%d"),
+                }
+          code_language: python3
+          desc: 指定した日数分の日付範囲を計算します
+          outputs:
+            end_date:
+              children: null
+              type: string
+            start_date:
+              children: null
+              type: string
+          selected: false
+          title: 日付範囲計算
+          type: code
+          variables:
+            - value_selector:
+                - start
+                - report_days
+              variable: report_days
+        height: 102
+        id: build_date_range
+        position:
+          x: 340
+          y: 200
+        positionAbsolute:
+          x: 340
+          y: 200
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          desc: TikTok広告からキャンペーン指標を取得します
+          provider_id: tiktok_ads
+          provider_name: tiktok_ads
+          provider_type: builtin
+          selected: false
+          title: キャンペーン指標取得
+          tool_configurations:
+            metrics: spend,impressions,clicks,ctr,cpc,cpm,conversion,cost_per_conversion
+          tool_label: Get Campaign Metrics
+          tool_name: get_campaign_metrics
+          tool_parameters:
+            campaign_ids:
+              type: mixed
+              value: ''
+            end_date:
+              type: ref
+              value:
+                - build_date_range
+                - end_date
+            start_date:
+              type: ref
+              value:
+                - build_date_range
+                - start_date
+          type: tool
+        height: 102
+        id: get_metrics
+        position:
+          x: 650
+          y: 200
+        positionAbsolute:
+          x: 650
+          y: 200
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          code: |
+            import json
+
+            def main(
+                metrics_json: str,
+                threshold_spend: str,
+                threshold_cpc: str,
+                threshold_ctr_min: str,
+            ) -> dict:
+                try:
+                    data = json.loads(metrics_json) if isinstance(metrics_json, str) else metrics_json
+                except Exception:
+                    return {"alerts": [], "has_alert": False, "summary": "指標データの解析に失敗しました"}
+
+                rows = data.get("rows", []) if isinstance(data, dict) else []
+                thresh_spend = float(threshold_spend) if threshold_spend else 10000
+                thresh_cpc = float(threshold_cpc) if threshold_cpc else 500
+                thresh_ctr = float(threshold_ctr_min) if threshold_ctr_min else 0.5
+
+                alerts = []
+                for row in rows:
+                    dims = row.get("dimensions", {})
+                    mets = row.get("metrics", {})
+                    campaign_name = dims.get("campaign_name", dims.get("campaign_id", "Unknown"))
+                    campaign_id = dims.get("campaign_id", "")
+                    date = dims.get("stat_time_day", "")
+
+                    spend = float(mets.get("spend", 0) or 0)
+                    cpc = float(mets.get("cpc", 0) or 0)
+                    ctr = float(mets.get("ctr", 0) or 0)
+                    impressions = int(float(mets.get("impressions", 0) or 0))
+                    clicks = int(float(mets.get("clicks", 0) or 0))
+
+                    campaign_alerts = []
+                    if spend >= thresh_spend:
+                        campaign_alerts.append(f"  ⚠️ 費用: ¥{spend:,.0f} (しきい値: ¥{thresh_spend:,.0f})")
+                    if cpc >= thresh_cpc and cpc > 0:
+                        campaign_alerts.append(f"  ⚠️ CPC: ¥{cpc:.1f} (しきい値: ¥{thresh_cpc:.1f})")
+                    if 0 < ctr < thresh_ctr:
+                        campaign_alerts.append(f"  ⚠️ CTR: {ctr:.2f}% (最低しきい値: {thresh_ctr:.2f}%)")
+
+                    if campaign_alerts:
+                        alert_block = (
+                            f"[{date}] {campaign_name} (ID: {campaign_id})\n"
+                            + "\n".join(campaign_alerts)
+                            + f"\n  📊 インプレッション: {impressions:,} | クリック: {clicks:,} | 費用: ¥{spend:,.0f}"
+                        )
+                        alerts.append(alert_block)
+
+                has_alert = len(alerts) > 0
+                summary = "\n\n".join(alerts) if alerts else "アラートなし"
+                return {
+                    "alerts": alerts,
+                    "has_alert": has_alert,
+                    "summary": summary,
+                    "alert_count": len(alerts),
+                }
+          code_language: python3
+          desc: 取得した指標をしきい値と比較してアラートを生成します
+          outputs:
+            alert_count:
+              children: null
+              type: number
+            alerts:
+              children: null
+              type: array[string]
+            has_alert:
+              children: null
+              type: string
+            summary:
+              children: null
+              type: string
+          selected: false
+          title: しきい値チェック
+          type: code
+          variables:
+            - value_selector:
+                - get_metrics
+                - json
+              variable: metrics_json
+            - value_selector:
+                - start
+                - threshold_spend
+              variable: threshold_spend
+            - value_selector:
+                - start
+                - threshold_cpc
+              variable: threshold_cpc
+            - value_selector:
+                - start
+                - threshold_ctr_min
+              variable: threshold_ctr_min
+        height: 102
+        id: check_thresholds
+        position:
+          x: 960
+          y: 200
+        positionAbsolute:
+          x: 960
+          y: 200
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          cases:
+            - case_id: 'true'
+              conditions:
+                - comparison_operator: is
+                  id: cond1
+                  value: 'True'
+                  varType: string
+                  variable_selector:
+                    - check_thresholds
+                    - has_alert
+              id: 'true'
+              logical_operator: and
+          desc: アラートが存在するか判定します
+          selected: false
+          title: アラートあり？
+          type: if-else
+        height: 102
+        id: has_alerts
+        position:
+          x: 1270
+          y: 200
+        positionAbsolute:
+          x: 1270
+          y: 200
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          desc: Chatworkにアラートメッセージを送信します
+          provider_id: chatwork
+          provider_name: chatwork
+          provider_type: builtin
+          selected: false
+          title: Chatworkアラート送信
+          tool_configurations:
+            self_unread: 'false'
+          tool_label: Send Message
+          tool_name: send_message
+          tool_parameters:
+            body:
+              type: mixed
+              value: >-
+                [info][title]🚨 TikTok広告アラート[/title]
+                しきい値を超えたキャンペーンが検出されました。
+
+                {{#check_thresholds.summary#}}
+
+                ━━━━━━━━━━━━━━━━
+                対応が必要な場合はChatworkコマンドで操作できます：
+                /tiktok pause [キャンペーンID] - 停止
+                /tiktok enable [キャンペーンID] - 再開
+                /tiktok budget [キャンペーンID] [金額] - 予算変更
+                [/info]
+            room_id:
+              type: ref
+              value:
+                - start
+                - chatwork_room_id
+          type: tool
+        height: 102
+        id: send_alert
+        position:
+          x: 1580
+          y: 120
+        positionAbsolute:
+          x: 1580
+          y: 120
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          desc: アラートなし - 正常終了
+          outputs:
+            - type: text
+              value: アラートなし。すべてのキャンペーン指標はしきい値内です。
+              variable: result
+          selected: false
+          title: 正常終了
+          type: end
+        height: 102
+        id: end_no_alert
+        position:
+          x: 1580
+          y: 300
+        positionAbsolute:
+          x: 1580
+          y: 300
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          desc: アラート送信完了
+          outputs:
+            - type: ref
+              value:
+                - check_thresholds
+                - summary
+              variable: result
+          selected: false
+          title: アラート送信完了
+          type: end
+        height: 102
+        id: end_with_alert
+        position:
+          x: 1890
+          y: 120
+        positionAbsolute:
+          x: 1890
+          y: 120
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244

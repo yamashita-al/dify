@@ -1,0 +1,675 @@
+app:
+  description: >-
+    Chatworkから送られたコマンドを解析し、TikTok広告キャンペーンを操作するワークフローです。
+    WebhookエンドポイントにChatworkのWebhookを設定してください。
+    対応コマンド:
+      /tiktok list - キャンペーン一覧表示
+      /tiktok pause [ID] - キャンペーン停止
+      /tiktok enable [ID] - キャンペーン再開
+      /tiktok budget [ID] [金額] - 日次予算変更
+      /tiktok metrics [ID] - 本日の指標確認
+  icon: 💬
+  icon_background: '#E8F4FD'
+  mode: workflow
+  name: Chatworkコマンド → TikTok広告操作
+
+kind: app
+version: '0.1.1'
+
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions: []
+      allowed_file_types: []
+      allowed_file_upload_source: []
+      enabled: false
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_method: remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+      - data:
+          isInIteration: false
+          sourceType: start
+          targetType: code
+        id: start-to-parse
+        source: start
+        sourceHandle: source
+        target: parse_command
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: code
+          targetType: if-else
+        id: parse-to-cmd-check
+        source: parse_command
+        sourceHandle: source
+        target: route_command
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: tool
+        id: route-list
+        source: route_command
+        sourceHandle: list
+        target: cmd_list
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: tool
+        id: route-pause
+        source: route_command
+        sourceHandle: pause
+        target: cmd_pause
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: tool
+        id: route-enable
+        source: route_command
+        sourceHandle: enable
+        target: cmd_enable
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: tool
+        id: route-budget
+        source: route_command
+        sourceHandle: budget
+        target: cmd_budget
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: tool
+        id: route-metrics
+        source: route_command
+        sourceHandle: metrics
+        target: cmd_metrics
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: if-else
+          targetType: tool
+        id: route-unknown
+        source: route_command
+        sourceHandle: 'false'
+        target: send_help
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: tool
+          targetType: end
+        id: list-to-end
+        source: cmd_list
+        sourceHandle: source
+        target: end_success
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: tool
+          targetType: end
+        id: pause-to-end
+        source: cmd_pause
+        sourceHandle: source
+        target: end_success
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: tool
+          targetType: end
+        id: enable-to-end
+        source: cmd_enable
+        sourceHandle: source
+        target: end_success
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: tool
+          targetType: end
+        id: budget-to-end
+        source: cmd_budget
+        sourceHandle: source
+        target: end_success
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: tool
+          targetType: end
+        id: metrics-to-end
+        source: cmd_metrics
+        sourceHandle: source
+        target: end_success
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      - data:
+          isInIteration: false
+          sourceType: tool
+          targetType: end
+        id: help-to-end
+        source: send_help
+        sourceHandle: source
+        target: end_success
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          desc: Chatwork Webhookから受信したメッセージを入力します
+          selected: false
+          title: 開始
+          type: start
+          variables:
+            - label: メッセージ本文
+              max_length: 2000
+              options: []
+              required: true
+              type: text-input
+              variable: message_body
+            - label: 送信者のChatwork ルームID（返信先）
+              max_length: 50
+              options: []
+              required: true
+              type: text-input
+              variable: room_id
+            - label: 送信者名
+              max_length: 100
+              options: []
+              required: false
+              type: text-input
+              variable: sender_name
+        height: 230
+        id: start
+        position:
+          x: 30
+          y: 200
+        positionAbsolute:
+          x: 30
+          y: 200
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          code: |
+            def main(message_body: str) -> dict:
+                """
+                Chatworkのメッセージからコマンドを解析します。
+                コマンド形式:
+                  /tiktok list
+                  /tiktok pause 1234567890
+                  /tiktok enable 1234567890
+                  /tiktok budget 1234567890 5000
+                  /tiktok metrics 1234567890
+                """
+                body = message_body.strip()
+
+                # [To:xxx] などのマークアップを除去
+                import re
+                body = re.sub(r'\[To:\d+\][^\n]*\n?', '', body).strip()
+                body = re.sub(r'\[Reply[^\]]*\].*?\[/Reply\]', '', body, flags=re.DOTALL).strip()
+
+                if not body.startswith('/tiktok'):
+                    return {
+                        "command": "unknown",
+                        "campaign_id": "",
+                        "budget_amount": "",
+                        "is_valid": False,
+                        "error": "TikTokコマンドではありません。/tiktok で始めてください。",
+                    }
+
+                parts = body.split()
+                if len(parts) < 2:
+                    return {
+                        "command": "unknown",
+                        "campaign_id": "",
+                        "budget_amount": "",
+                        "is_valid": False,
+                        "error": "コマンドが不完全です。",
+                    }
+
+                cmd = parts[1].lower()
+                campaign_id = parts[2] if len(parts) > 2 else ""
+                budget_amount = parts[3] if len(parts) > 3 else ""
+
+                valid_commands = ["list", "pause", "enable", "budget", "metrics"]
+                if cmd not in valid_commands:
+                    return {
+                        "command": "unknown",
+                        "campaign_id": "",
+                        "budget_amount": "",
+                        "is_valid": False,
+                        "error": f"不明なコマンド: {cmd}",
+                    }
+
+                if cmd in ["pause", "enable", "metrics"] and not campaign_id:
+                    return {
+                        "command": cmd,
+                        "campaign_id": "",
+                        "budget_amount": "",
+                        "is_valid": False,
+                        "error": f"/tiktok {cmd} にはキャンペーンIDが必要です。",
+                    }
+
+                if cmd == "budget" and (not campaign_id or not budget_amount):
+                    return {
+                        "command": cmd,
+                        "campaign_id": campaign_id,
+                        "budget_amount": "",
+                        "is_valid": False,
+                        "error": "/tiktok budget にはキャンペーンIDと金額が必要です。",
+                    }
+
+                return {
+                    "command": cmd,
+                    "campaign_id": campaign_id,
+                    "budget_amount": budget_amount,
+                    "is_valid": True,
+                    "error": "",
+                }
+          code_language: python3
+          desc: Chatworkメッセージからコマンドを解析します
+          outputs:
+            budget_amount:
+              children: null
+              type: string
+            campaign_id:
+              children: null
+              type: string
+            command:
+              children: null
+              type: string
+            error:
+              children: null
+              type: string
+            is_valid:
+              children: null
+              type: string
+          selected: false
+          title: コマンド解析
+          type: code
+          variables:
+            - value_selector:
+                - start
+                - message_body
+              variable: message_body
+        height: 102
+        id: parse_command
+        position:
+          x: 340
+          y: 200
+        positionAbsolute:
+          x: 340
+          y: 200
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          cases:
+            - case_id: list
+              conditions:
+                - comparison_operator: ==
+                  id: cond_list
+                  value: list
+                  varType: string
+                  variable_selector:
+                    - parse_command
+                    - command
+              id: list
+              logical_operator: and
+            - case_id: pause
+              conditions:
+                - comparison_operator: ==
+                  id: cond_pause
+                  value: pause
+                  varType: string
+                  variable_selector:
+                    - parse_command
+                    - command
+              id: pause
+              logical_operator: and
+            - case_id: enable
+              conditions:
+                - comparison_operator: ==
+                  id: cond_enable
+                  value: enable
+                  varType: string
+                  variable_selector:
+                    - parse_command
+                    - command
+              id: enable
+              logical_operator: and
+            - case_id: budget
+              conditions:
+                - comparison_operator: ==
+                  id: cond_budget
+                  value: budget
+                  varType: string
+                  variable_selector:
+                    - parse_command
+                    - command
+              id: budget
+              logical_operator: and
+            - case_id: metrics
+              conditions:
+                - comparison_operator: ==
+                  id: cond_metrics
+                  value: metrics
+                  varType: string
+                  variable_selector:
+                    - parse_command
+                    - command
+              id: metrics
+              logical_operator: and
+          desc: コマンド種別に応じて処理を振り分けます
+          selected: false
+          title: コマンドルーティング
+          type: if-else
+        height: 330
+        id: route_command
+        position:
+          x: 650
+          y: 200
+        positionAbsolute:
+          x: 650
+          y: 200
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+      # --- list コマンド ---
+      - data:
+          desc: キャンペーン一覧を取得してChatworkに返信します
+          provider_id: tiktok_ads
+          provider_name: tiktok_ads
+          provider_type: builtin
+          selected: false
+          title: キャンペーン一覧送信
+          tool_configurations:
+            status: ALL
+            page_size: 20
+          tool_label: Get Campaigns
+          tool_name: get_campaigns
+          tool_parameters: {}
+          type: tool
+        height: 102
+        id: cmd_list
+        position:
+          x: 960
+          y: 60
+        positionAbsolute:
+          x: 960
+          y: 60
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+      # --- pause コマンド ---
+      - data:
+          desc: 指定キャンペーンを停止します
+          provider_id: tiktok_ads
+          provider_name: tiktok_ads
+          provider_type: builtin
+          selected: false
+          title: キャンペーン停止
+          tool_configurations: {}
+          tool_label: Update Campaign Status
+          tool_name: update_campaign_status
+          tool_parameters:
+            campaign_ids:
+              type: ref
+              value:
+                - parse_command
+                - campaign_id
+            operation_status:
+              type: mixed
+              value: DISABLE
+          type: tool
+        height: 102
+        id: cmd_pause
+        position:
+          x: 960
+          y: 180
+        positionAbsolute:
+          x: 960
+          y: 180
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+      # --- enable コマンド ---
+      - data:
+          desc: 指定キャンペーンを再開します
+          provider_id: tiktok_ads
+          provider_name: tiktok_ads
+          provider_type: builtin
+          selected: false
+          title: キャンペーン再開
+          tool_configurations: {}
+          tool_label: Update Campaign Status
+          tool_name: update_campaign_status
+          tool_parameters:
+            campaign_ids:
+              type: ref
+              value:
+                - parse_command
+                - campaign_id
+            operation_status:
+              type: mixed
+              value: ENABLE
+          type: tool
+        height: 102
+        id: cmd_enable
+        position:
+          x: 960
+          y: 300
+        positionAbsolute:
+          x: 960
+          y: 300
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+      # --- budget コマンド ---
+      - data:
+          desc: 指定キャンペーンの予算を変更します
+          provider_id: tiktok_ads
+          provider_name: tiktok_ads
+          provider_type: builtin
+          selected: false
+          title: 予算変更
+          tool_configurations:
+            budget_mode: BUDGET_MODE_DAY
+          tool_label: Update Campaign Budget
+          tool_name: update_campaign_budget
+          tool_parameters:
+            campaign_id:
+              type: ref
+              value:
+                - parse_command
+                - campaign_id
+            budget:
+              type: ref
+              value:
+                - parse_command
+                - budget_amount
+          type: tool
+        height: 102
+        id: cmd_budget
+        position:
+          x: 960
+          y: 420
+        positionAbsolute:
+          x: 960
+          y: 420
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+      # --- metrics コマンド ---
+      - data:
+          desc: 本日のキャンペーン指標を取得します
+          provider_id: tiktok_ads
+          provider_name: tiktok_ads
+          provider_type: builtin
+          selected: false
+          title: 指標確認
+          tool_configurations:
+            metrics: spend,impressions,clicks,ctr,cpc,cpm,conversion,cost_per_conversion
+          tool_label: Get Campaign Metrics
+          tool_name: get_campaign_metrics
+          tool_parameters:
+            campaign_ids:
+              type: ref
+              value:
+                - parse_command
+                - campaign_id
+            start_date:
+              type: mixed
+              value: '{{#sys.date#}}'
+            end_date:
+              type: mixed
+              value: '{{#sys.date#}}'
+          type: tool
+        height: 102
+        id: cmd_metrics
+        position:
+          x: 960
+          y: 540
+        positionAbsolute:
+          x: 960
+          y: 540
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+      # --- ヘルプ / 不明コマンド ---
+      - data:
+          desc: ヘルプメッセージを送信します
+          provider_id: chatwork
+          provider_name: chatwork
+          provider_type: builtin
+          selected: false
+          title: ヘルプ送信
+          tool_configurations:
+            self_unread: 'false'
+          tool_label: Send Message
+          tool_name: send_message
+          tool_parameters:
+            body:
+              type: mixed
+              value: >-
+                [info][title]TikTok広告 コマンドヘルプ[/title]
+                {{#parse_command.error#}}
+
+                利用可能なコマンド:
+                /tiktok list - キャンペーン一覧
+                /tiktok pause [キャンペーンID] - キャンペーン停止
+                /tiktok enable [キャンペーンID] - キャンペーン再開
+                /tiktok budget [キャンペーンID] [金額] - 日次予算変更
+                /tiktok metrics [キャンペーンID] - 本日の指標確認
+                [/info]
+            room_id:
+              type: ref
+              value:
+                - start
+                - room_id
+          type: tool
+        height: 102
+        id: send_help
+        position:
+          x: 960
+          y: 660
+        positionAbsolute:
+          x: 960
+          y: 660
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+
+      - data:
+          desc: 処理完了
+          outputs:
+            - type: mixed
+              value: 処理が完了しました。
+              variable: result
+          selected: false
+          title: 完了
+          type: end
+        height: 102
+        id: end_success
+        position:
+          x: 1270
+          y: 360
+        positionAbsolute:
+          x: 1270
+          y: 360
+        selected: false
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244

@@ -1,0 +1,36 @@
+identity:
+  name: get_messages
+  author: Dify
+  label:
+    en_US: Get Messages
+    ja_JP: メッセージ取得
+    zh_Hans: 获取消息
+description:
+  human:
+    en_US: Retrieve recent messages from a Chatwork room. Use this to read commands or responses from Chatwork.
+    ja_JP: Chatworkルームの最新メッセージを取得します。コマンドや返答の読み取りに使用します。
+    zh_Hans: 从Chatwork房间获取最新消息，用于读取命令或响应。
+  llm: Get recent messages from a Chatwork room. Returns message content, sender info, and send time.
+parameters:
+  - name: room_id
+    type: string
+    required: true
+    label:
+      en_US: Room ID
+      ja_JP: ルームID
+    human_description:
+      en_US: The Chatwork room ID to retrieve messages from.
+      ja_JP: メッセージを取得するChatworkルームID。
+    llm_description: Chatwork room ID. Found in the room URL as /room/XXXXXX/.
+    form: llm
+  - name: force
+    type: boolean
+    required: false
+    label:
+      en_US: Force Get All
+      ja_JP: 全件強制取得
+    human_description:
+      en_US: If true, retrieves all messages including already-read ones. If false, only unread messages.
+      ja_JP: trueの場合、既読済みを含む全メッセージを取得します。falseの場合は未読メッセージのみ。
+    form: form
+    default: "false"
